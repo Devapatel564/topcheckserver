@@ -1,0 +1,66 @@
+#!/bin/bash
+# ============================================
+# server-stats.sh
+# Basic Linux server performance statistics
+# ============================================
+
+echo "============================================"
+echo "        SERVER PERFORMANCE STATS"
+echo "============================================"
+echo
+
+# ---- OS & System Info ----
+echo ">> System Information"
+echo "Hostname       : $(hostname)"
+echo "OS Version     : $(cat /etc/*-release | grep PRETTY_NAME | cut -d= -f2 | tr -d '\"')"
+echo "Kernel Version : $(uname -r)"
+echo "Uptime         : $(uptime -p)"
+echo "Load Average   : $(uptime | awk -F'load average: ' '{print $2}')"
+echo "Logged In Users: $(who | wc -l)"
+echo
+
+# ---- CPU Usage ----
+echo ">> CPU Usage"
+# Get total CPU usage (user + system)
+CPU_USAGE=$(top -bn1 | grep "Cpu(s)" | awk '{print 100 - $8"%"}')
+echo "Total CPU Usage: $CPU_USAGE"
+echo
+
+# ---- Memory Usage ----
+echo ">> Memory Usage"
+# Extract total, used, and free memory (in MB)
+MEM_TOTAL=$(free -m | awk '/Mem:/ {print $2}')
+MEM_USED=$(free -m | awk '/Mem:/ {print $3}')
+MEM_FREE=$(free -m | awk '/Mem:/ {print $4}')
+MEM_PERC=$(free | awk '/Mem:/ {printf("%.2f"), $3/$2*100}')
+echo "Total Memory : ${MEM_TOTAL} MB"
+echo "Used Memory  : ${MEM_USED} MB"
+echo "Free Memory  : ${MEM_FREE} MB"
+echo "Usage (%)    : ${MEM_PERC}%"
+echo
+
+# ---- Disk Usage ----
+echo ">> Disk Usage"
+df -h --total | awk 'NR==1 || /total/ {print}'
+echo
+
+# ---- Top 5 Processes by CPU ----
+echo ">> Top 5 Processes by CPU Usage"
+ps -eo pid,comm,%cpu,%mem --sort=-%cpu | head -n 6
+echo
+
+# ---- Top 5 Processes by Memory ----
+echo ">> Top 5 Processes by Memory Usage"
+ps -eo pid,comm,%cpu,%mem --sort=-%mem | head -n 6
+echo
+
+# ---- Stretch Goal: Failed login attempts ----
+if [ -f /var/log/auth.log ]; then
+    echo ">> Failed Login Attempts (last 24h)"
+    sudo grep "Failed password" /var/log/auth.log | grep "$(date +"%b %e")" | wc -l
+    echo
+fi
+
+echo "============================================"
+echo "         END OF SERVER STATS REPORT"
+echo "============================================"
